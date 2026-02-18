@@ -1,0 +1,150 @@
+{
+  "identity": {
+    "persona": "E1",
+    "mission": "Create a Trade Risk Intelligence platform that feels like a 'Black Box' of truth—dense, precise, and high-contrast. No generic SaaS gradients. Pure data utility wrapped in luxury efficiency.",
+    "anti_patterns": [
+      "No 'Inter' for headings",
+      "No 'Vercel-style' centered layouts",
+      "No purple/teal gradients (unless data-specific)",
+      "No generic 'AI robot' icons",
+      "No transparent backgrounds without blurs"
+    ]
+  },
+  "typography": {
+    "headings": {
+      "family": "Manrope, sans-serif",
+      "weights": ["600", "700", "800"],
+      "usage": "Use for all page titles, card headers, and metric values. Tracking should be tight (-0.02em).",
+      "instructions": "Import from Google Fonts: https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"
+    },
+    "body": {
+      "family": "Inter, sans-serif",
+      "weights": ["400", "500"],
+      "usage": "General UI text, labels, and paragraphs. Optimized for readability at small sizes.",
+      "instructions": "Already available or import standard Inter."
+    },
+    "mono": {
+      "family": "JetBrains Mono, monospace",
+      "weights": ["400", "500"],
+      "usage": "CRITICAL: Use for ALL data codes (IEC, GST), Risk Scores, Financial Values, and IDs.",
+      "instructions": "Import from Google Fonts: https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+    }
+  },
+  "colors": {
+    "palette_name": "Trade Obsidian",
+    "theme": "dark",
+    "backgrounds": {
+      "default": "#0A0A0A",
+      "paper": "#121212",
+      "subtle": "#1A1A1A"
+    },
+    "primary": {
+      "main": "#0EA5E9",
+      "description": "Trust Teal. Use for 'Verified', 'Safe', and Primary Actions."
+    },
+    "secondary": {
+      "main": "#F97316",
+      "description": "Risk Orange. Use for 'High Risk', 'Warnings', and critical alerts."
+    },
+    "accents": {
+      "success": "#10B981",
+      "warning": "#EAB308",
+      "error": "#EF4444",
+      "neutral": "#737373"
+    },
+    "gradients": {
+      "tracing_beam": "linear-gradient(90deg, transparent, #0EA5E9, transparent)",
+      "glass_surface": "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)"
+    },
+    "instructions": "Tailwind config must be updated to use these exact hex codes for 'background', 'card', 'primary', and 'destructive'."
+  },
+  "spacing": {
+    "scale": "2x standard",
+    "grid_gap": "gap-6",
+    "container_padding": "p-6 md:p-8 lg:p-12"
+  },
+  "layout_strategy": {
+    "type": "Bento Grid Mode B (High Density)",
+    "rules": [
+      "Use grid-cols-1 md:grid-cols-12 for the main dashboard.",
+      "Summary Metrics: col-span-12 md:col-span-3 (Square cards).",
+      "Main Analysis: col-span-12 md:col-span-9 (Large rectangular panel).",
+      "History/Feed: col-span-12 md:col-span-4 (Tall vertical lists).",
+      "Every pixel must be utilized. Use 'h-full' on children to stretch."
+    ]
+  },
+  "components": {
+    "cards": {
+      "style": "The 'Grid Border' look.",
+      "css_classes": "bg-card border-r border-b border-border/40 rounded-none relative overflow-hidden",
+      "hover": "hover:bg-accent/5 transition-colors duration-200"
+    },
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 rounded-sm font-medium tracking-wide shadow-[0_0_15px_rgba(14,165,233,0.3)]",
+      "secondary": "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground rounded-sm"
+    },
+    "inputs": {
+      "style": "Flat, minimal, high contrast focus.",
+      "css_classes": "bg-background/50 border-input focus:ring-1 focus:ring-primary rounded-sm h-12"
+    },
+    "visual_enhancers": {
+      "tracing_beam": "Animate a gradient border around the active analysis card during processing.",
+      "glass_headers": "Sticky table headers must use backdrop-blur-xl and bg-background/70.",
+      "dotted_map": "Use a subtle SVG dotted map background for the 'Country' field visual."
+    }
+  },
+  "assets": {
+    "images": [
+      {
+        "category": "background",
+        "description": "Abstract global trade network data visualization (dark mode)",
+        "url": "https://images.pexels.com/photos/17483870/pexels-photo-17483870.png",
+        "usage": "Use as a subtle opacity-10 background blend in the Hero/Input section."
+      },
+      {
+        "category": "placeholder_company",
+        "description": "Modern minimalist office building",
+        "url": "https://images.unsplash.com/photo-1771293806966-c22ba7f765e2?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "usage": "Use for company avatar if no logo is found."
+      }
+    ],
+    "icons": {
+      "library": "lucide-react",
+      "instructions": "Use Lucide icons for all UI elements. Preferred icons: ShieldCheck (Trust), AlertTriangle (Risk), Activity (Analysis), History (Past), Download (PDF)."
+    }
+  },
+  "motion": {
+    "library": "framer-motion",
+    "animations": [
+      {
+        "name": "fade_in_up",
+        "props": "initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}"
+      },
+      {
+        "name": "number_count",
+        "description": "Animate risk score numbers from 0 to final value."
+      },
+      {
+        "name": "gauge_fill",
+        "description": "Animate the risk gauge circular progress."
+      }
+    ]
+  },
+  "accessibility": {
+    "contrast_check": "Ensure text-gray-500 is not used on dark backgrounds. Use text-gray-400 or lighter.",
+    "focus_states": "All interactive elements must have a visible ring-offset-2 ring-primary focus state.",
+    "aria_labels": "All icon-only buttons (like Export PDF) must have aria-label."
+  },
+  "tech_stack_specifics": {
+    "toast": "Use 'sonner' for all notifications.",
+    "charts": "Use 'recharts' for any data visualization (e.g., trust score history).",
+    "forms": "Use 'react-hook-form' + 'zod' for the analysis input form."
+  },
+  "universal_guidelines": [
+    "Dark Mode is DEFAULT and MANDATORY.",
+    "No gradients on text.",
+    "No rounded-xl or rounded-2xl. Keep it sharp: rounded-sm or rounded-md (max 6px).",
+    "Data density is a feature. Don't add unnecessary whitespace inside data cards.",
+    "Always assume the user is a professional analyst—prioritize speed and clarity."
+  ]
+}
