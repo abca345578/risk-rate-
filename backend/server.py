@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,9 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +18,122 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+
+# --- Models ---
+
+class AnalysisRequest(BaseModel):
+    company_name: str
+    gst_number: Optional[str] = None
+    iec_code: Optional[str] = None
+    business_description: Optional[str] = None
+    country: Optional[str] = None
+    web_signals: Optional[str] = None
+
+
+class AnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    company_name: str
+    gst_number: Optional[str] = None
+    iec_code: Optional[str] = None
+    business_description: Optional[str] = None
+    country: Optional[str] = None
+    web_signals: Optional[str] = None
+    risk_percent: int
+    trust_rate: int
+    trust_key_points: List[str]
+    analysis: str
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
+class AnalysisListItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    company_name: str
+    country: Optional[str] = None
+    risk_percent: int
+    trust_rate: int
+    created_at: str
+
+
+# --- Routes ---
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Trade Risk Intelligence API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.post("/analyze", response_model=AnalysisResult)
+async def analyze_company(request: AnalysisRequest):
+    """Run AI analysis on a company and store the result."""
+    from services.ai_service import analyze_company as ai_analyze
 
-# Include the router in the main app
+    try:
+        ai_result = await ai_analyze(request.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        logger.error(f"AI analysis failed: {e}")
+        raise HTTPException(status_code=500, detail="Analysis service unavailable")
+
+    analysis = AnalysisResult(
+        company_name=request.company_name,
+        gst_number=request.gst_number,
+        iec_code=request.iec_code,
+        business_description=request.business_description,
+        country=request.country,
+        web_signals=request.web_signals,
+        risk_percent=ai_result['risk_percent'],
+        trust_rate=ai_result['trust_rate'],
+        trust_key_points=ai_result['trust_key_points'],
+        analysis=ai_result['analysis'],
+    )
+
+    doc = analysis.model_dump()
+    await db.analyses.insert_one(doc)
+
+    return analysis
+
+
+@api_router.get("/analyses", response_model=List[AnalysisListItem])
+async def get_analyses():
+    """Get all past analyses sorted by date descending."""
+    analyses = await db.analyses.find(
+        {},
+        {"_id": 0, "id": 1, "company_name": 1, "country": 1, "risk_percent": 1, "trust_rate": 1, "created_at": 1}
+    ).sort("created_at", -1).to_list(500)
+    return analyses
+
+
+@api_router.get("/analyses/{analysis_id}", response_model=AnalysisResult)
+async def get_analysis(analysis_id: str):
+    """Get a single analysis by ID."""
+    doc = await db.analyses.find_one({"id": analysis_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+    return doc
+
+
+@api_router.delete("/analyses/{analysis_id}")
+async def delete_analysis(analysis_id: str):
+    """Delete an analysis by ID."""
+    result = await db.analyses.delete_one({"id": analysis_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+    return {"message": "Analysis deleted"}
+
+
+# Include router and middleware
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,12 +144,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
